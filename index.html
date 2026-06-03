@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Visitas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-12">
+
+    <header class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg mb-6">
+        <div class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight">Grupo de Assistência</h1>
+                <p class="text-indigo-100 text-sm mt-1">Gerenciamento e controle de visitas sociais</p>
+            </div>
+            <div class="w-full sm:w-auto flex flex-col sm:flex-row gap-3 items-center">
+                <div class="w-full sm:w-64 relative">
+                    <input type="text" id="searchInput" placeholder="Buscar pessoa..." class="w-full px-4 py-2 rounded-lg text-white bg-white/10 placeholder-indigo-200 border border-white/20 focus:outline-none focus:ring-2 focus:ring-white/50 text-sm backdrop-blur-sm transition-all">
+                </div>
+                <div class="w-full sm:w-44">
+                    <select id="statusFilter" class="w-full px-4 py-2 rounded-lg text-white bg-indigo-700/50 border border-white/20 focus:outline-none focus:ring-2 focus:ring-white/50 text-sm transition-all cursor-pointer">
+                        <option value="todos" class="text-slate-800 bg-white">Todos os Status</option>
+                        <option value="visitado" class="text-slate-800 bg-white">Visitados</option>
+                        <option value="pendente" class="text-slate-800 bg-white">Pendentes</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6">
+        <div class="border-b border-slate-200">
+            <nav class="flex space-x-8" aria-label="Tabs">
+                <button id="tabVisitas" class="border-indigo-600 text-indigo-600 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-all focus:outline-none">
+                    Controle de Visitas
+                </button>
+                <button id="tabMembros" class="border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-all focus:outline-none">
+                    Gerenciar Membros
+                </button>
+            </nav>
+        </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div id="viewVisitas">
+            <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between">
+                    <span class="text-sm font-medium text-slate-500 uppercase tracking-wider">Total de Pessoas</span>
+                    <span id="statTotal" class="text-3xl font-bold text-slate-900 mt-2">0</span>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between">
+                    <span class="text-sm font-medium text-emerald-600 uppercase tracking-wider">Visitas Realizadas</span>
+                    <span id="statVisitados" class="text-3xl font-bold text-emerald-600 mt-2">0</span>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between">
+                    <span class="text-sm font-medium text-amber-600 uppercase tracking-wider">Pendentes</span>
+                    <span id="statPendentes" class="text-3xl font-bold text-amber-600 mt-2">0</span>
+                </div>
+            </section>
+
+            <section id="cardsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="col-span-full text-center py-12 text-slate-400">Carregando lista de pessoas...</div>
+            </section>
+        </div>
+
+        <div id="viewMembros" class="hidden">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-8">
+                <h3 class="text-lg font-semibold text-slate-900 mb-4" id="membroFormTitle">Cadastrar Novo Membro</h3>
+                <form id="membroForm" class="flex flex-col sm:flex-row gap-4 items-end">
+                    <input type="hidden" id="oldMembroNome">
+                    <div class="flex-1 w-full">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Nome Completo</label>
+                        <input type="text" id="membroNome" required placeholder="Digite o nome do membro..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none uppercase">
+                    </div>
+                    <div class="flex gap-2 w-full sm:w-auto">
+                        <button type="submit" id="btnSalvarMembro" class="w-full sm:w-auto px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm whitespace-nowrap">Cadastrar</button>
+                        <button type="button" id="btnCancelarMembro" class="w-full sm:w-auto px-5 py-2 border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors hidden">Cancelar</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200">
+                        <thead class="bg-slate-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Nome do Membro</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="membrosTableBody" class="bg-white divide-y divide-slate-200 text-sm text-slate-700">
+                            <tr>
+                                <td colspan="2" class="px-6 py-4 text-center text-slate-400">Carregando membros...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="visitModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 hidden z-50">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden transform transition-all">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+                <h3 class="text-lg font-semibold text-slate-900 truncate" id="modalTitle">Registrar Visita</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+            </div>
+            <form id="visitForm" class="p-6 space-y-4">
+                <input type="hidden" id="modalPersonName">
+                
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Status da Visita</label>
+                    <select id="modalStatus" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none">
+                        <option value="pendente">Pendente</option>
+                        <option value="visitado">Visitado</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Data da Visita</label>
+                    <input type="date" id="modalDate" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Observações / Notas</label>
+                    <textarea id="modalNotes" rows="3" placeholder="Como foi a visita? Alguma necessidade especial?" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none resize-none"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm">Salvar Registro</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
+
+        // Configuração original fornecida
+        const firebaseConfig = {
+            apiKey: "AIzaSyCiIscqKjNUv2pY_cx2OC0ln21NAwfxUKA",
+            authDomain: "grupo-de-assistencia-309bc.firebaseapp.com",
+            projectId: "grupo-de-assistencia-309bc",
+            storageBucket: "grupo-de-assistencia-309bc.firebasestorage.app",
+            messagingSenderId: "199345659509",
+            appId: "1:199345659509:web:1c7418d7c9e186b1d6a23c"
+        };
+
+        // Inicializando o Firebase e Banco de Dados
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Estado local para armazenar dados sincronizados do Firebase
+        let listaPessoas = [];
+        let visitasDados = {};
+        let filtroBusca = "";
+        let filtroStatus = "todos";
+
+        // Escuta a lista de membros do Firestore em tempo real
+        onSnapshot(collection(db, "membros"), async (snapshot) => {
+            if (snapshot.empty) {
+                // Se a coleção estiver vazia no primeiro acesso, popula com a lista base original
+                const listaOriginal = [
+                    "ABIGAIL DIAS DE MELO", "ALDENE MARIA MARTINS SANTOS", "ALESSANDRO ROSA SILVA VIANA",
+                    "AMABLI S.SARMENTO", "AMY FERNANDES SOBRINHO TONASSI", "ANA CLARA BARBOSA DA SILVA",
+                    "ANDREZZA MARIA MARTINS MARQUES DE OLIVEIRA", "AUGUSTO ARAÚJO MACHADO DE SOUZA",
+                    "CIANILDE PEREIRA DA SILVA", "CINTIA MICHEL FUMAGALLI", "CLODOALDO FUMAGALLI",
+                    "DAVID ALVES SANTOS", "ESTER LEITE FREITAS AGUIAR", "EVANILDE PEREIRA SILVA",
+                    "EVELYN LAISE GOVEA DOS SANTOS", "GUILHERME MICHEL FUMAGALLI", "IRANILDO PEREIRA DA SILVA",
+                    "ISAAC CHAGAS SANTOS", "ISABELLY DA SILVA NOLASCO", "JANES FRANCES PEREIRA BARBOSA",
+                    "JOÃO ROLLA DE AGUIAR NETO", "LEIDIANE MENEZES GOVEA", "LUCENILDA MARIA MARTINS SANTOS",
+                    "MARIANA ARAUJO DE AZEVEDO", "MARILUCE DA CRUZ LIMA", "MARISLAYNE LEITE FREITAS AGUIAR",
+                    "RAQUEL MARTINS MARQUES", "ROMELIA MARTINS MARQUES"
+                ];
+                for (const nome of listaOriginal) {
+                    await setDoc(doc(db, "membros", nome), { nome: nome });
+                }
+                return;
+            }
+            
+            listaPessoas = [];
+            snapshot.forEach((doc) => {
+                listaPessoas.push(doc.data().nome);
+            });
+            listaPessoas.sort();
+            renderizarPainel();
+            renderizarMembros();
+        });
+
+        // Escuta os dados de visitas em tempo real
+        onSnapshot(collection(db, "visitas"), (snapshot) => {
+            visitasDados = {};
+            snapshot.forEach((doc) => {
+                visitasDados[doc.id] = doc.data();
+            });
+            renderizarPainel();
+        });
+
+        // Função principal de renderização do painel de controle
+        function renderizarPainel() {
+            const container = document.getElementById('cardsContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            let totalVisitados = 0;
+            let totalPendentes = 0;
+
+            // Filtra a lista com base no input de busca e na opção de filtro de status
+            const listaFiltrada = listaPessoas.filter(nome => {
+                const info = visitasDados[nome] || { status: 'pendente', data: '', observacoes: '' };
+                const bateBusca = nome.toLowerCase().includes(filtroBusca.toLowerCase());
+                const bateStatus = filtroStatus === 'todos' || info.status === filtroStatus;
+                return bateBusca && bateStatus;
+            });
+
+            listaPessoas.forEach(nome => {
+                const info = visitasDados[nome] || { status: 'pendente', data: '', observacoes: '' };
+                if (info.status === 'visitado') totalVisitados++;
+                else totalPendentes++;
+            });
+
+            // Atualiza os contadores
+            document.getElementById('statTotal').innerText = listaPessoas.length;
+            document.getElementById('statVisitados').innerText = totalVisitados;
+            document.getElementById('statPendentes').innerText = totalPendentes;
+
+            if (listaFiltrada.length === 0) {
+                container.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400">Nenhum resultado encontrado para os filtros aplicados.</div>`;
+                return;
+            }
+
+            // Cria os cards na tela
+            listaFiltrada.forEach(nome => {
+                const dadosVisita = visitasDados[nome] || { status: 'pendente', data: '', observacoes: '' };
+                const éVisitado = dadosVisita.status === 'visitado';
+
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow duration-200";
+                
+                card.innerHTML = `
+                    <div class="p-5">
+                        <div class="flex items-start justify-between gap-2 mb-3">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${éVisitado ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                                ${éVisitado ? 'Visitado' : 'Pendente'}
+                            </span>
+                            ${dadosVisita.data ? `<span class="text-xs text-slate-400 font-medium">${formatarData(dadosVisita.data)}</span>` : ''}
+                        </div>
+                        <h4 class="text-base font-semibold text-slate-900 tracking-tight uppercase">${nome}</h4>
+                        <p class="text-sm text-slate-500 mt-2 line-clamp-3 italic">
+                            ${dadosVisita.observacoes ? `"${dadosVisita.observacoes}"` : '<span class="text-slate-300 font-normal">Nenhuma observação registrada.</span>'}
+                        </p>
+                    </div>
+                    <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex justify-end">
+                        <button class="btn-editar text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-md transition-colors" data-nome="${nome}">
+                            Gerenciar Visita
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            // Atribui os eventos de clique aos botões de gerenciar
+            document.querySelectorAll('.btn-editar').forEach(botao => {
+                botao.addEventListener('click', (e) => {
+                    const nome = e.target.getAttribute('data-nome');
+                    openModal(nome);
+                });
+            });
+        }
+
+        // Renderiza a lista na tabela da aba de Gerenciamento de Membros
+        function renderizarMembros() {
+            const tbody = document.getElementById('membrosTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            if (listaPessoas.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="2" class="px-6 py-4 text-center text-slate-400">Nenhum membro cadastrado.</td></tr>`;
+                return;
+            }
+
+            listaPessoas.forEach(nome => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap font-medium text-slate-900 uppercase">${nome}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-4">
+                        <button class="btn-editar-membro text-indigo-600 hover:text-indigo-900 font-semibold" data-nome="${nome}">Editar</button>
+                        <button class="btn-excluir-membro text-rose-600 hover:text-rose-900 font-semibold" data-nome="${nome}">Excluir</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Eventos para editar membros
+            document.querySelectorAll('.btn-editar-membro').forEach(botao => {
+                botao.addEventListener('click', (e) => {
+                    const nome = e.target.getAttribute('data-nome');
+                    document.getElementById('membroFormTitle').innerText = "Editar Membro";
+                    document.getElementById('membroNome').value = nome;
+                    document.getElementById('oldMembroNome').value = nome;
+                    document.getElementById('btnSalvarMembro').innerText = "Salvar Alterações";
+                    document.getElementById('btnCancelarMembro').classList.remove('hidden');
+                });
+            });
+
+            // Eventos para excluir membros
+            document.querySelectorAll('.btn-excluir-membro').forEach(botao => {
+                botao.addEventListener('click', async (e) => {
+                    const nome = e.target.getAttribute('data-nome');
+                    if (confirm(`Tem certeza que deseja remover permanentemente o membro "${nome}"?`)) {
+                        try {
+                            await deleteDoc(doc(db, "membros", nome));
+                            await deleteDoc(doc(db, "visitas", nome));
+                        } catch (error) {
+                            console.error("Erro ao excluir membro:", error);
+                        }
+                    }
+                });
+            });
+        }
+
+        // Eventos dos filtros principais
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            filtroBusca = e.target.value;
+            renderizarPainel();
+        });
+
+        document.getElementById('statusFilter').addEventListener('change', (e) => {
+            filtroStatus = e.target.value;
+            renderizarPainel();
+        });
+
+        // Gerenciamento do Formulário de Membros (Cadastro e Edição)
+        document.getElementById('membroForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nomeInput = document.getElementById('membroNome').value.trim().toUpperCase();
+            const oldNome = document.getElementById('oldMembroNome').value;
+
+            if (!nomeInput) return;
+
+            try {
+                if (oldNome) {
+                    // Atualização (se mudou o nome, recria sob o novo ID e remove o antigo)
+                    if (oldNome !== nomeInput) {
+                        await setDoc(doc(db, "membros", nomeInput), { nome: nomeInput });
+                        await deleteDoc(doc(db, "membros", oldNome));
+
+                        if (visitasDados[oldNome]) {
+                            await setDoc(doc(db, "visitas", nomeInput), visitasDados[oldNome]);
+                            await deleteDoc(doc(db, "visitas", oldNome));
+                        }
+                    }
+                    resetarMembroForm();
+                } else {
+                    // Novo Cadastro
+                    await setDoc(doc(db, "membros", nomeInput), { nome: nomeInput });
+                    document.getElementById('membroNome').value = "";
+                }
+            } catch (error) {
+                console.error("Erro ao salvar membro:", error);
+                alert("Ocorreu um erro ao salvar o membro.");
+            }
+        });
+
+        function resetarMembroForm() {
+            document.getElementById('membroFormTitle').innerText = "Cadastrar Novo Membro";
+            document.getElementById('membroNome').value = "";
+            document.getElementById('oldMembroNome').value = "";
+            document.getElementById('btnSalvarMembro').innerText = "Cadastrar";
+            document.getElementById('btnCancelarMembro').classList.add('hidden');
+        }
+
+        document.getElementById('btnCancelarMembro').addEventListener('click', resetarMembroForm);
+
+        // Sistema de Controle de Abas
+        const tabVisitas = document.getElementById('tabVisitas');
+        const tabMembros = document.getElementById('tabMembros');
+        const viewVisitas = document.getElementById('viewVisitas');
+        const viewMembros = document.getElementById('viewMembros');
+
+        tabVisitas.addEventListener('click', () => {
+            tabVisitas.className = "border-indigo-600 text-indigo-600 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-all focus:outline-none";
+            tabMembros.className = "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-all focus:outline-none";
+            viewVisitas.classList.remove('hidden');
+            viewMembros.classList.add('hidden');
+        });
+
+        tabMembros.addEventListener('click', () => {
+            tabMembros.className = "border-indigo-600 text-indigo-600 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-all focus:outline-none";
+            tabVisitas.className = "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-all focus:outline-none";
+            viewMembros.classList.remove('hidden');
+            viewVisitas.classList.add('hidden');
+            renderizarMembros();
+        });
+
+        // Manipulação do Modal para salvamento de visitas
+        window.openModal = function(nome) {
+            const dados = visitasDados[nome] || { status: 'pendente', data: '', observacoes: '' };
+            
+            document.getElementById('modalTitle').innerText = nome;
+            document.getElementById('modalPersonName').value = nome;
+            document.getElementById('modalStatus').value = dados.status;
+            document.getElementById('modalDate').value = dados.data || new Date().toISOString().split('T')[0];
+            document.getElementById('modalNotes').value = dados.observacoes;
+            
+            document.getElementById('visitModal').classList.remove('hidden');
+        }
+
+        window.closeModal = function() {
+            document.getElementById('visitModal').classList.add('hidden');
+        }
+
+        // Salvar formulário de Visitas no Firestore
+        document.getElementById('visitForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nome = document.getElementById('modalPersonName').value;
+            const status = document.getElementById('modalStatus').value;
+            const data = document.getElementById('modalDate').value;
+            const observacoes = document.getElementById('modalNotes').value;
+
+            try {
+                await setDoc(doc(db, "visitas", nome), {
+                    status: status,
+                    data: data,
+                    observacoes: observacoes
+                });
+                closeModal();
+            } catch (error) {
+                console.error("Erro ao salvar:", error);
+                alert("Erro ao salvar dados no Firebase. Verifique suas regras do Firestore.");
+            }
+        });
+
+        // Auxiliar para formatação de data padrão BR
+        function formatarData(dataString) {
+            if(!dataString) return "";
+            const partes = dataString.split("-");
+            if(partes.length !== 3) return dataString;
+            return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        }
+    </script>
+</body>
+</html>
